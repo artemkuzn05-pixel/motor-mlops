@@ -1,0 +1,99 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/telemetry.csv
+      hash: md5
+      md5: 11df8ef7fc981ffa1480ec307b09370f
+      size: 207208
+    - path: src/common.py
+      hash: md5
+      md5: e6903988785e92244030ab4e2c7cb435
+      size: 2546
+    - path: src/prepare.py
+      hash: md5
+      md5: 101898d823732699f39761e39b60a06c
+      size: 1797
+    params:
+      params.yaml:
+        prepare:
+          test_size: 0.2
+          seed: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 9bfb3dd9d8882ef33651c5f730dac8a8.dir
+      size: 207283
+      nfiles: 2
+    - path: data/reference.csv
+      hash: md5
+      md5: 1190eac91205597aceb90bce450aad16
+      size: 83021
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: f72b275fc13e432cbc3fe1f010ad2969
+      size: 165769
+    - path: src/common.py
+      hash: md5
+      md5: e6903988785e92244030ab4e2c7cb435
+      size: 2546
+    - path: src/train.py
+      hash: md5
+      md5: 6c4d25d0e64e0a29ca53c98dfdf8c7eb
+      size: 3955
+    params:
+      params.yaml:
+        train:
+          n_estimators: 200
+          max_depth: 12
+          min_samples_leaf: 3
+          seed: 42
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: b31d9e5a92e1c21ed319cea458b6e218
+      size: 18700170
+    - path: models/run_info.json
+      hash: md5
+      md5: 447ca7634c8ca830f34b97dd7c6e5c62
+      size: 114
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 9fc21f1da8ae031a48111e3e62aaeadb
+      size: 41514
+    - path: models/model.joblib
+      hash: md5
+      md5: b31d9e5a92e1c21ed319cea458b6e218
+      size: 18700170
+    - path: models/run_info.json
+      hash: md5
+      md5: 447ca7634c8ca830f34b97dd7c6e5c62
+      size: 114
+    - path: src/evaluate.py
+      hash: md5
+      md5: 2f27bf8bfd80f4600ed41b19f0b0343b
+      size: 4114
+    params:
+      params.yaml:
+        evaluate:
+          promote_if_better: true
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 7fb1b7646dc39482440fc064205455f9
+      size: 149
+    - path: models/registry.json
+      hash: md5
+      md5: 1aa6222f7f37df3efd9410e6ef5732fd
+      size: 140
+    - path: plots/predictions.csv
+      hash: md5
+      md5: bd2f35c5cbb4f54ac5df630b9d688019
+      size: 12816
