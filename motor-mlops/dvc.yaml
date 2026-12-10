@@ -1,0 +1,46 @@
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+      - src/prepare.py
+      - src/common.py
+      - data/raw/telemetry.csv
+    params:
+      - prepare
+    outs:
+      - data/processed
+      - data/reference.csv
+
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - src/common.py
+      - data/processed/train.csv
+    params:
+      - train
+    outs:
+      - models/model.joblib
+      - models/run_info.json:
+          cache: false
+
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/model.joblib
+      - models/run_info.json
+      - data/processed/test.csv
+    params:
+      - evaluate
+    metrics:
+      - metrics.json:
+          cache: false
+    plots:
+      - plots/predictions.csv:
+          x: actual
+          y: predicted
+          template: scatter
+    outs:
+      - models/registry.json:
+          cache: false

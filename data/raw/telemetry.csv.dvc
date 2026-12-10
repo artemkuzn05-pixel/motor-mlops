@@ -1,0 +1,5 @@
+outs:
+- md5: 11df8ef7fc981ffa1480ec307b09370f
+  size: 207208
+  hash: md5
+  path: telemetry.csv

@@ -1,0 +1,23 @@
+# Единый источник параметров: DVC отслеживает их изменения,
+# а train.py логирует их в MLflow.
+prepare:
+  test_size: 0.2
+  seed: 42
+
+train:
+  n_estimators: 200
+  max_depth: 12
+  min_samples_leaf: 3
+  seed: 42
+
+evaluate:
+  # новая модель становится «чемпионом», если её MAE на тесте
+  # меньше MAE текущего чемпиона на том же тесте
+  promote_if_better: true
+
+monitoring:
+  window_minutes: 30      # окно свежих данных для проверки
+  min_rows: 300           # меньше строк — проверку пропускаем
+  drift_share_threshold: 0.5   # доля дрейфующих признаков для алерта
+  mae_degradation_factor: 1.5  # MAE на проде > 1.5 * MAE на тесте -> алерт
+  retrain_cooldown_minutes: 30 # не переобучать и не слать алерты чаще этого

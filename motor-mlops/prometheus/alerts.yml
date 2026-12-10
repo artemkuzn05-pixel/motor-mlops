@@ -1,0 +1,75 @@
+# Правила алертов. Сработавшие видно в Prometheus: http://localhost:9090/alerts
+# (Чтобы рассылать их, добавьте Alertmanager или настройте Grafana Alerting.)
+groups:
+  - name: model-api
+    rules:
+      - alert: ModelApiDown
+        expr: up{job="model-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервис модели недоступен"
+
+      - alert: ModelNotLoaded
+        expr: model_loaded_version == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Сервис работает, но модель не загружена (нет @champion в MLflow?)"
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum(rate(http_requests_total{handler="/predict", status=~"5.."}[5m]))
+            / sum(rate(http_requests_total{handler="/predict"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Больше 5% запросов /predict заканчиваются ошибкой 5xx"
+
+      - alert: HighClientErrorRate
+        expr: |
+          sum(rate(http_requests_total{handler="/predict", status=~"4.."}[5m]))
+            / sum(rate(http_requests_total{handler="/predict"}[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Больше 10% запросов невалидны (4xx) — проверьте клиентов"
+
+      - alert: SlowInference
+        expr: histogram_quantile(0.95, sum by (le) (rate(model_inference_seconds_bucket[5m]))) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 времени инференса больше 100 мс"
+
+  - name: model-quality
+    rules:
+      # онлайн-ошибка (по показаниям датчиков) заметно выше, чем была на тесте
+      - alert: OnlineErrorDegraded
+        expr: |
+          (rate(model_feedback_abs_error_celsius_sum[10m]) / rate(model_feedback_abs_error_celsius_count[10m]))
+            > on() (1.5 * motor_champion_test_mae_celsius)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Онлайн-MAE в 1.5+ раза выше, чем MAE модели на тесте"
+
+      - alert: DataDriftDetected
+        expr: motor_drift_share >= 0.5
+        labels:
+          severity: warning
+        annotations:
+          summary: "Evidently: дрейфует {{ $value | humanizePercentage }} признаков"
+
+      - alert: MonitoringStale
+        expr: time() - motor_monitor_last_run_unixtime > 1800
+        labels:
+          severity: warning
+        annotations:
+          summary: "Проверка модели не запускалась больше 30 минут (Airflow DAG на паузе?)"

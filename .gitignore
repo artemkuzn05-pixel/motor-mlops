@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# runtime-данные сервисов
+shared/logs/*
+shared/reports/*
+shared/reference_current.csv
+shared/traffic_mode
+shared/journal/*
+!shared/**/.gitkeep
+
+mlruns/
+mlartifacts/

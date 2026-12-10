@@ -1,0 +1,11 @@
+# ML-стек: обучение, мониторинг, переобучение.
+# Ставится и на ваш компьютер (через requirements-dev.txt), и в отдельное окружение
+# внутри образа Airflow (/opt/mlenv). Версии scikit-learn и MLflow должны совпадать
+# с services/model_api/requirements.txt — иначе сервис не загрузит модель.
+mlflow==3.17.1
+scikit-learn==1.9.1
+evidently==0.7.23
+pandas>=2.2,<4
+prometheus-client>=0.21
+requests>=2.32
+pyyaml>=6

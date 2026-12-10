@@ -1,0 +1,10 @@
+.git
+.dvc/cache
+.venv
+**/__pycache__
+data
+models
+plots
+shared
+mlruns
+mlartifacts

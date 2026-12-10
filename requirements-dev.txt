@@ -1,0 +1,6 @@
+# Всё, что нужно на вашем компьютере: DVC-пайплайн + LangChain-агент
+-r requirements-ml.txt
+dvc==3.67.1
+langchain==1.4.6
+langchain-ollama==1.1.0
+langchain-openai==1.7.2

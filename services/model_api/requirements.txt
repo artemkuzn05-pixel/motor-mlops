@@ -1,0 +1,9 @@
+# Версии scikit-learn и skops ДОЛЖНЫ совпадать с теми, на которых обучали модель
+# (requirements-ml.txt), иначе модель из MLflow может не загрузиться.
+mlflow-skinny==3.17.1
+skops
+scikit-learn==1.9.1
+pandas>=2.2
+fastapi>=0.115
+uvicorn[standard]>=0.30
+prometheus-client>=0.21

@@ -1,0 +1,233 @@
+{
+  "name": "Поток телеметрии: Kafka → модель → журнал",
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "motor.telemetry",
+        "groupId": "n8n-motor",
+        "options": {
+          "jsonParseMessage": true,
+          "onlyMessage": true,
+          "allowAutoTopicCreation": true
+        }
+      },
+      "name": "Kafka: motor.telemetry",
+      "type": "n8n-nodes-base.kafkaTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "credentials": {
+        "kafka": {
+          "id": "kafkaMotor01",
+          "name": "Kafka (docker compose)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Нормализуем сообщение из Kafka: оставляем только признаки модели, показание термодатчика\n// сохраняем отдельно (его отправим в /feedback после прогноза).\nconst m = $json;\nreturn {\n  json: {\n    request_id: m.request_id,\n    actual_c: m.actual_c ?? null,\n    payload: {\n      request_id: m.request_id,\n      speed_rpm: m.speed_rpm,\n      torque_nm: m.torque_nm,\n      current_a: m.current_a,\n      ambient_c: m.ambient_c,\n      duty_cycle: m.duty_cycle,\n      cooling: m.cooling,\n    },\n  },\n};"
+      },
+      "name": "Подготовить запрос",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://model-api:8000/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Прогноз",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ok-200",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Прогноз получен?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://model-api:8000/feedback",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ request_id: $('Подготовить запрос').item.json.request_id, actual: $('Подготовить запрос').item.json.actual_c }) }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Обратная связь",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Собираем запись журнала: что пришло, что ответила модель, какой была ошибка.\nconst prep = $('Подготовить запрос').item.json;\nconst pr = $('Прогноз').item.json;\nlet fb = null;\ntry { fb = $('Обратная связь').item.json; } catch (e) { fb = null; }  // ветка не выполнялась\n\nconst ok = pr.statusCode === 200;\nconst rec = {\n  ts: new Date().toISOString(),\n  request_id: prep.request_id,\n  status: ok ? 'ok' : 'error',\n  http_status: pr.statusCode,\n  prediction: ok ? pr.body.prediction : null,\n  model_version: ok ? pr.body.model_version : null,\n  actual_c: prep.actual_c,\n  abs_error: fb && fb.body ? (fb.body.abs_error ?? null) : null,\n  input: prep.payload,\n};\nif (!ok) rec.error = JSON.stringify(pr.body);\n\nconst data = await this.helpers.prepareBinaryData(\n  Buffer.from(JSON.stringify(rec) + '\\n', 'utf8'), 'n8n_journal.jsonl', 'application/x-ndjson');\nreturn { json: rec, binary: { data } };"
+      },
+      "name": "Собрать запись журнала",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/journal/n8n_journal.jsonl",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      },
+      "name": "Записать в журнал",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Kafka: motor.telemetry": {
+      "main": [
+        [
+          {
+            "node": "Подготовить запрос",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подготовить запрос": {
+      "main": [
+        [
+          {
+            "node": "Прогноз",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Прогноз": {
+      "main": [
+        [
+          {
+            "node": "Прогноз получен?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Прогноз получен?": {
+      "main": [
+        [
+          {
+            "node": "Обратная связь",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Собрать запись журнала",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Обратная связь": {
+      "main": [
+        [
+          {
+            "node": "Собрать запись журнала",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Собрать запись журнала": {
+      "main": [
+        [
+          {
+            "node": "Записать в журнал",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

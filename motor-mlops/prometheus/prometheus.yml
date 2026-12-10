@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s      # как часто забирать метрики
+  evaluation_interval: 15s  # как часто вычислять правила алертов
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # сервис модели: технические метрики + распределение прогнозов и ошибок
+  - job_name: model-api
+    metrics_path: /metrics/
+    static_configs:
+      - targets: ["model-api:8000"]
+
+  # метрики из батч-задач (Evidently в Airflow) приходят через Pushgateway
+  - job_name: pushgateway
+    honor_labels: true   # сохранить job="motor_monitoring", с которым метрики были отправлены
+    static_configs:
+      - targets: ["pushgateway:9091"]

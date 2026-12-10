@@ -1,0 +1,88 @@
+{
+  "name": "Motor MLOps: алерт о дрейфе в Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "drift-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "5b1f3f0e-6a51-4c47-9d41-8f2a3c1e0a01",
+      "name": "Webhook от Airflow",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "0c6f7f2e-3b0d-4f55-a7a3-2d6b5a9e1c11"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a9d6c71-8e5b-4f0a-b1c3-7d4e6f8a9b01",
+              "name": "text",
+              "value": "=🚨 Мониторинг модели температуры двигателя\n\nПроверка: {{ $json.body.checked_at }}\nСтрок в окне: {{ $json.body.rows }}\nДрейф: {{ Math.round(($json.body.drift_share || 0) * 100) }}% признаков\nПризнаки с дрейфом: {{ ($json.body.drifted_columns || []).join(', ') || 'нет' }}\nMAE на проде: {{ $json.body.production_mae ?? '—' }} °C\nMAE модели на тесте: {{ $json.body.champion_test_mae ? Number($json.body.champion_test_mae).toFixed(2) : '—' }} °C\nМодель: v{{ $json.body.champion_version }}\n\n{{ $json.body.retrain_started ? '🔄 Airflow запустил переобучение — новая модель заменит текущую, только если окажется лучше.' : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "2a9d6c71-8e5b-4f0a-b1c3-7d4e6f8a9b02",
+              "name": "severity",
+              "value": "={{ $json.body.mae_alert ? 'critical' : 'warning' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b1f3f0e-6a51-4c47-9d41-8f2a3c1e0a02",
+      "name": "Сформировать сообщение",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "ВАШ_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5b1f3f0e-6a51-4c47-9d41-8f2a3c1e0a03",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [480, 0]
+    }
+  ],
+  "connections": {
+    "Webhook от Airflow": {
+      "main": [
+        [
+          {
+            "node": "Сформировать сообщение",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сформировать сообщение": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
