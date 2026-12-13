@@ -59,7 +59,7 @@ stages:
       size: 18700170
     - path: models/run_info.json
       hash: md5
-      md5: 447ca7634c8ca830f34b97dd7c6e5c62
+      md5: 9cce8545a2b9be535bfe4d02c44c7d8e
       size: 114
   evaluate:
     cmd: python src/evaluate.py
@@ -74,7 +74,7 @@ stages:
       size: 18700170
     - path: models/run_info.json
       hash: md5
-      md5: 447ca7634c8ca830f34b97dd7c6e5c62
+      md5: 9cce8545a2b9be535bfe4d02c44c7d8e
       size: 114
     - path: src/evaluate.py
       hash: md5
@@ -87,8 +87,8 @@ stages:
     outs:
     - path: metrics.json
       hash: md5
-      md5: 7fb1b7646dc39482440fc064205455f9
-      size: 149
+      md5: b66971774d8a2f17f4eb8ace50fde5f9
+      size: 148
     - path: models/registry.json
       hash: md5
       md5: 1aa6222f7f37df3efd9410e6ef5732fd

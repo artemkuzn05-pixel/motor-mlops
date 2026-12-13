@@ -13,3 +13,5 @@ shared/journal/*
 
 mlruns/
 mlartifacts/
+
+.idea/
